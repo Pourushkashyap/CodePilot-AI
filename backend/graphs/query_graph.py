@@ -1,0 +1,45 @@
+from langgraph.graph import StateGraph, END
+
+from state.state import CodePilotState
+from agents.intent_router_agent import intent_router_agent
+from agents.retriever_agent import retriever_agent
+from agents.context_builder_agent import context_builder_agent
+from agents.project_overview_context_agent import project_overview_context_agent
+from agents.answer_agent import answer_agent
+
+
+def _route_by_intent(state: CodePilotState) -> str:
+    if state.get("error"):
+        return "specific"
+    return state.get("query_intent", "specific")
+
+
+def _build_query_graph():
+    graph = StateGraph(CodePilotState)
+
+    graph.add_node("intent_router_agent", intent_router_agent)
+    graph.add_node("retriever_agent", retriever_agent)
+    graph.add_node("context_builder_agent", context_builder_agent)
+    graph.add_node("project_overview_context_agent", project_overview_context_agent)
+    graph.add_node("answer_agent", answer_agent)
+
+    graph.set_entry_point("intent_router_agent")
+
+    graph.add_conditional_edges(
+        "intent_router_agent",
+        _route_by_intent,
+        {
+            "specific": "retriever_agent",
+            "broad": "project_overview_context_agent",
+        },
+    )
+
+    graph.add_edge("retriever_agent", "context_builder_agent")
+    graph.add_edge("context_builder_agent", "answer_agent")
+    graph.add_edge("project_overview_context_agent", "answer_agent")
+    graph.add_edge("answer_agent", END)
+
+    return graph.compile()
+
+
+query_graph = _build_query_graph()

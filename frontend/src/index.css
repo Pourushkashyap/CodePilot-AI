@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+/* ===========================
+   Theme Tokens (Tailwind v4)
+   =========================== */
+
+@theme {
+  /* Colors */
+  --color-base: #0b1220;
+  --color-ink: #f8fafc;
+  --color-amber: #e8a33d;
+  --color-hairline: #26333f;
+
+  /* Fonts */
+  --font-body: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-display: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ===========================
+   Base Layout
+   =========================== */
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-base text-ink font-body antialiased;
+}
+
+::selection {
+  background: rgb(232 163 61 / 30%);
+}
+
+/* ===========================
+   Scrollbars
+   =========================== */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #26333f transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #26333f;
+  border-radius: 8px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #34434f;
+}
+
+/* ===========================
+   Focus Ring
+   =========================== */
+
+:focus-visible {
+  outline: 2px solid #e8a33d;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ===========================
+   Accessibility
+   =========================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ===========================
+   Markdown Styling
+   =========================== */
+
+.prose-chat h1,
+.prose-chat h2,
+.prose-chat h3 {
+  @apply font-display font-semibold text-ink mt-4 mb-2;
+}
+
+.prose-chat h2 {
+  @apply text-[15px];
+}
+
+.prose-chat h3 {
+  @apply text-[14px];
+}
+
+.prose-chat p {
+  @apply mb-3 leading-relaxed;
+}
+
+.prose-chat ul {
+  @apply list-disc list-inside mb-3 space-y-1;
+}
+
+.prose-chat ol {
+  @apply list-decimal list-inside mb-3 space-y-1;
+}
+
+.prose-chat strong {
+  @apply font-semibold text-ink;
+}
+
+.prose-chat code {
+  @apply font-mono text-[12.5px] bg-black/30 text-amber px-1.5 py-0.5 rounded;
+}
+
+.prose-chat pre {
+  @apply font-mono text-[12.5px] bg-black/40 border border-hairline rounded-lg p-3 mb-3 overflow-x-auto;
+}
+
+.prose-chat pre code {
+  @apply bg-transparent p-0 text-ink;
+}
