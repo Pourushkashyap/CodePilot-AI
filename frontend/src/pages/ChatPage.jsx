@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Compass, Sparkles } from "lucide-react";
+import { Compass, Sparkles, GitBranch } from "lucide-react";
 import Sidebar from "../components/Sidebar.jsx";
 import NewProjectModal from "../components/NewProjectModal.jsx";
+import DependencyPanel from "../components/DependencyPanel.jsx";
 import ChatMessage from "../components/ChatMessage.jsx";
 import ChatInput from "../components/ChatInput.jsx";
 import { projectApi, askApi } from "../api/client.js";
@@ -12,6 +13,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
+  const [showDependencyPanel, setShowDependencyPanel] = useState(false);
   const [asking, setAsking] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const scrollRef = useRef(null);
@@ -110,6 +112,13 @@ export default function ChatPage() {
                   {activeProject.project_type}
                 </p>
               </div>
+              <button
+                onClick={() => setShowDependencyPanel(true)}
+                className="flex items-center gap-1.5 shrink-0 bg-panel hover:bg-panelhover border border-hairline text-muted hover:text-ink text-[12.5px] font-medium rounded-lg px-3 py-1.5 transition-colors"
+              >
+                <GitBranch size={13} className="text-amber" />
+                Dependencies
+              </button>
             </header>
 
             <div ref={scrollRef} className="flex-1 overflow-y-auto">
@@ -185,6 +194,10 @@ export default function ChatPage() {
 
       {showModal && (
         <NewProjectModal onClose={() => setShowModal(false)} onSubmit={handleNewProject} />
+      )}
+
+      {showDependencyPanel && activeId && (
+        <DependencyPanel projectId={activeId} onClose={() => setShowDependencyPanel(false)} />
       )}
     </div>
   );

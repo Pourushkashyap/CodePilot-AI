@@ -1,21 +1,16 @@
 # services/auth_dependency.py
-from fastapi import Header, HTTPException
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from services.security import decode_access_token
 from services.user_store import get_user_by_id
 from config import DATABASE_PATH
 
+bearer_scheme = HTTPBearer()
 
-def get_current_user(authorization: str = Header(...)) -> dict:
-    """
-    Reads "Authorization: Bearer <token>" header, validates it,
-    and returns the current user's dict ({user_id, email}).
-    Raises 401 if missing/invalid/expired.
-    """
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Invalid authorization header format.")
 
-    token = authorization.removeprefix("Bearer ").strip()
+def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)) -> dict:
+    token = credentials.credentials
 
     payload = decode_access_token(token)
 

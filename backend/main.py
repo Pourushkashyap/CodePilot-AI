@@ -12,11 +12,19 @@ from services.chat_store import save_message, get_messages
 from services.user_store import init_users_table, create_user, get_user_by_email
 from services.security import hash_password, verify_password, create_access_token
 from services.auth_dependency import get_current_user
+from services.dependency_store import (
+    init_dependencies_table,
+    get_dependents,
+    get_dependencies_of,
+    find_circular_dependencies,
+    find_file_by_partial_name,
+)
 
 app = FastAPI(title="CodePilot AI")
 
 init_db(DATABASE_PATH)
 init_users_table(DATABASE_PATH)
+init_dependencies_table(DATABASE_PATH)
 
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -53,6 +61,9 @@ class AskRequest(BaseModel):
     project_id: str
     question: str
 
+class IngestRequest(BaseModel):
+    source: str
+    force: bool = False
 
 @app.get("/")
 def root():
@@ -92,7 +103,7 @@ def ingest_repository(request: IngestRequest, current_user: dict = Depends(get_c
 
     existing_project_id = find_project_by_source(DATABASE_PATH, user_id, request.source)
 
-    if existing_project_id:
+    if existing_project_id and not request.force:
         project = load_project(DATABASE_PATH, existing_project_id, user_id)
         return {
             "project_id": project["project_id"],
@@ -105,6 +116,7 @@ def ingest_repository(request: IngestRequest, current_user: dict = Depends(get_c
             "resumed": True,
         }
 
+    # force=True, or genuinely new: run the full pipeline
     initial_state = {
         "user_id": user_id,
         "repository_path": request.source if not request.source.startswith(("http://", "https://", "git@")) else None,
@@ -127,6 +139,7 @@ def ingest_repository(request: IngestRequest, current_user: dict = Depends(get_c
         "total_files": result["total_files"],
         "total_folders": result["total_folders"],
         "total_chunks": result["total_chunks"],
+        "total_dependency_edges": result.get("total_dependency_edges", 0),
         "resumed": False,
     }
 
@@ -193,3 +206,50 @@ def get_project_messages(project_id: str, current_user: dict = Depends(get_curre
         "project": project,
         "messages": get_messages(DATABASE_PATH, project_id),
     }
+    
+    
+
+
+@app.get("/dependencies/{project_id}/affected")
+def get_affected_files(project_id: str, file: str, current_user: dict = Depends(get_current_user)):
+    """If I modify `file`, which files are affected?"""
+    project = load_project(DATABASE_PATH, project_id, current_user["user_id"])
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found.")
+
+    resolved_file = find_file_by_partial_name(DATABASE_PATH, project_id, file) or file
+
+    return {
+        "file": resolved_file,
+        "affected_files": get_dependents(DATABASE_PATH, project_id, resolved_file),
+    }
+
+
+@app.get("/dependencies/{project_id}/imports")
+def get_file_imports(project_id: str, file: str, current_user: dict = Depends(get_current_user)):
+    """What does `file` import (within this project)?"""
+    project = load_project(DATABASE_PATH, project_id, current_user["user_id"])
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found.")
+
+    resolved_file = find_file_by_partial_name(DATABASE_PATH, project_id, file) or file
+
+    return {
+        "file": resolved_file,
+        "imports": get_dependencies_of(DATABASE_PATH, project_id, resolved_file),
+    }
+
+
+@app.get("/dependencies/{project_id}/circular")
+def get_circular_dependencies(project_id: str, current_user: dict = Depends(get_current_user)):
+    """Find circular import chains in the project."""
+    project = load_project(DATABASE_PATH, project_id, current_user["user_id"])
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found.")
+
+    cycles = find_circular_dependencies(DATABASE_PATH, project_id)
+
+    return {
+        "has_circular_dependencies": len(cycles) > 0,
+        "cycles": cycles,
+    }    

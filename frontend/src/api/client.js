@@ -31,4 +31,17 @@ export const askApi = {
     client.post("/ask", { project_id: projectId, question }).then((r) => r.data),
 };
 
+export const dependencyApi = {
+  affected: (projectId, file) =>
+    client
+      .get(`/dependencies/${projectId}/affected`, { params: { file } })
+      .then((r) => r.data),
+  imports: (projectId, file) =>
+    client
+      .get(`/dependencies/${projectId}/imports`, { params: { file } })
+      .then((r) => r.data),
+  circular: (projectId) =>
+    client.get(`/dependencies/${projectId}/circular`).then((r) => r.data),
+};
+
 export default client;
