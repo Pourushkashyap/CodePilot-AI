@@ -30,6 +30,7 @@ def init_db(db_path: Path) -> None:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS projects (
                 project_id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
                 project_name TEXT NOT NULL,
                 project_type TEXT NOT NULL,
                 repository_path TEXT NOT NULL,
