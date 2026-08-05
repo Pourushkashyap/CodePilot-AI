@@ -136,3 +136,4 @@ frontend/.cache/
 # ===========================
 *.swp
 *.swo
+backend/repositories/**

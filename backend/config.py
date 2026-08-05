@@ -13,7 +13,6 @@ BASE_DIR = Path(__file__).resolve().parent
 
 REPOSITORY_DIR = BASE_DIR / "repositories"
 
-DATABASE_PATH = BASE_DIR / "database" / "codepilot.db"
 
 
 

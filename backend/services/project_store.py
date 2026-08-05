@@ -1,54 +1,63 @@
-# services/project_store.py
 import json
-import sqlite3
-from pathlib import Path
+from services.db import get_connection
 
 
-def save_project(
-    db_path: Path,
-    project_id: str,
-    user_id: str,
-    project_name: str,
-    project_type: str,
-    repository_path: str,
-    source: str,
-    languages: list[str],
-    frameworks: list[str],
-    total_files: int,
-    total_folders: int,
-) -> None:
-    with sqlite3.connect(db_path) as conn:
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO projects
-            (project_id, user_id, project_name, project_type, repository_path, source, languages, frameworks, total_files, total_folders)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (project_id, user_id, project_name, project_type, repository_path, source,
-             json.dumps(languages), json.dumps(frameworks), total_files, total_folders),
-        )
-        conn.commit()
+def init_projects_table():
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS projects (
+                    project_id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    project_name TEXT NOT NULL,
+                    project_type TEXT NOT NULL,
+                    repository_path TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    languages TEXT NOT NULL,
+                    frameworks TEXT NOT NULL,
+                    total_files INTEGER,
+                    total_folders INTEGER,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE (user_id, source)
+                )
+            """)
+            cur.execute("CREATE INDEX IF NOT EXISTS idx_projects_user_id ON projects(user_id)")
 
 
-def load_project(db_path: Path, project_id: str, user_id: str) -> dict | None:
-    """
-    user_id is required here too — prevents User A from loading User B's
-    project just by guessing/knowing a project_id.
-    """
-    with sqlite3.connect(db_path) as conn:
-        cursor = conn.execute(
-            """
-            SELECT project_id, project_name, project_type, repository_path, source,
-                   languages, frameworks, total_files, total_folders
-            FROM projects WHERE project_id = ? AND user_id = ?
-            """,
-            (project_id, user_id),
-        )
-        row = cursor.fetchone()
+def save_project(project_id, user_id, project_name, project_type, repository_path, source,
+                  languages, frameworks, total_files, total_folders):
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO projects
+                (project_id, user_id, project_name, project_type, repository_path, source, languages, frameworks, total_files, total_folders)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (project_id) DO UPDATE SET
+                    project_name = EXCLUDED.project_name, project_type = EXCLUDED.project_type,
+                    repository_path = EXCLUDED.repository_path, languages = EXCLUDED.languages,
+                    frameworks = EXCLUDED.frameworks, total_files = EXCLUDED.total_files,
+                    total_folders = EXCLUDED.total_folders
+                """,
+                (project_id, user_id, project_name, project_type, repository_path, source,
+                 json.dumps(languages), json.dumps(frameworks), total_files, total_folders),
+            )
 
+
+def load_project(project_id: str, user_id: str) -> dict | None:
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT project_id, project_name, project_type, repository_path, source,
+                       languages, frameworks, total_files, total_folders
+                FROM projects WHERE project_id = %s AND user_id = %s
+                """,
+                (project_id, user_id),
+            )
+            row = cur.fetchone()
     if row is None:
         return None
-
     return {
         "project_id": row[0], "project_name": row[1], "project_type": row[2],
         "repository_path": row[3], "source": row[4],
@@ -57,26 +66,20 @@ def load_project(db_path: Path, project_id: str, user_id: str) -> dict | None:
     }
 
 
-def find_project_by_source(db_path: Path, user_id: str, source: str) -> str | None:
-    with sqlite3.connect(db_path) as conn:
-        cursor = conn.execute(
-            "SELECT project_id FROM projects WHERE user_id = ? AND source = ?",
-            (user_id, source),
-        )
-        row = cursor.fetchone()
-
+def find_project_by_source(user_id: str, source: str) -> str | None:
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT project_id FROM projects WHERE user_id = %s AND source = %s", (user_id, source))
+            row = cur.fetchone()
     return row[0] if row else None
 
 
-def list_projects(db_path: Path, user_id: str) -> list[dict]:
-    with sqlite3.connect(db_path) as conn:
-        cursor = conn.execute(
-            "SELECT project_id, project_name, project_type, created_at FROM projects WHERE user_id = ? ORDER BY created_at DESC",
-            (user_id,),
-        )
-        rows = cursor.fetchall()
-
-    return [
-        {"project_id": row[0], "project_name": row[1], "project_type": row[2], "created_at": row[3]}
-        for row in rows
-    ]
+def list_projects(user_id: str) -> list[dict]:
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT project_id, project_name, project_type, source, created_at FROM projects WHERE user_id = %s ORDER BY created_at DESC",
+                (user_id,),
+            )
+            rows = cur.fetchall()
+    return [{"project_id": r[0], "project_name": r[1], "project_type": r[2], "source": r[3], "created_at": str(r[4])} for r in rows]

@@ -1,7 +1,6 @@
 from collections import defaultdict
 from pathlib import Path
 
-from config import DATABASE_PATH
 from services.chunk_store import load_chunks_by_project
 
 _TYPE_LABELS = {
@@ -20,7 +19,7 @@ def build_project_overview_context(
     total_folders: int,
     project_id: str,
 ) -> str:
-    all_chunks = load_chunks_by_project(DATABASE_PATH, project_id)
+    all_chunks = load_chunks_by_project(project_id)
 
     sections = [
         _build_project_section(project_name, project_type, languages, frameworks, total_files, total_folders)
