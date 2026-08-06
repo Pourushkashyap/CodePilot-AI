@@ -9,11 +9,11 @@ def intent_router_agent(state: CodePilotState) -> CodePilotState:
 
     try:
         user_query = state.get("user_query")
-
+        project_name = state.get("project_name", "Current Repository")
         if not user_query:
             raise ValueError("No user_query found in state.")
 
-        intent = classify_intent(user_query)
+        intent = classify_intent(user_query, project_name)
 
         return {
             **state,

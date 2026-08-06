@@ -8,13 +8,32 @@ from agents.context_builder_agent import context_builder_agent
 from agents.project_overview_context_agent import project_overview_context_agent
 from agents.casual_response_agent import casual_response_agent
 from agents.answer_agent import answer_agent
-
+from agents.input_guardrail_agent import input_guardrail_agent
+from agents.llm_input_guardrail_agent import llm_input_guardrail_agent
 
 def _route_by_intent(state: CodePilotState) -> str:
     if state.get("error"):
         return "specific"
     return state.get("query_intent", "specific")
 
+def _route_after_input_guard(state: CodePilotState) -> str:
+    """
+    Routes after deterministic guardrail.
+    """
+
+    return state.get("guardrail_decision", "safe")
+
+def _route_after_llm_guard(state: CodePilotState) -> str:
+    """
+    Routes after semantic LLM guardrail.
+    """
+
+    if state.get("guardrail_blocked"):
+        return "blocked"
+
+    return "continue"
+           
+        
 
 def _build_query_graph():
     graph = StateGraph(CodePilotState)
@@ -25,8 +44,27 @@ def _build_query_graph():
     graph.add_node("project_overview_context_agent", project_overview_context_agent)
     graph.add_node("casual_response_agent", casual_response_agent)
     graph.add_node("answer_agent", answer_agent)
-
-    graph.set_entry_point("intent_router_agent")
+    graph.add_node("input_guardrail_agent", input_guardrail_agent)
+    graph.add_node("llm_input_guardrail_agent", llm_input_guardrail_agent)
+    
+    graph.set_entry_point("input_guardrail_agent")
+    graph.add_conditional_edges(
+        'input_guardrail_agent',
+        _route_after_input_guard,
+        {
+            "block": END,
+            "needs_llm": "llm_input_guardrail_agent",
+            "safe": "intent_router_agent",
+        },
+    )
+    graph.add_conditional_edges(
+        'llm_input_guardrail_agent',
+        _route_after_llm_guard,
+        {
+            "blocked": END,
+            "continue": "intent_router_agent",
+        },
+    )
 
     graph.add_conditional_edges(
         "intent_router_agent",
