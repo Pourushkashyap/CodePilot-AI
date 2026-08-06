@@ -10,6 +10,8 @@ from agents.casual_response_agent import casual_response_agent
 from agents.answer_agent import answer_agent
 from agents.input_guardrail_agent import input_guardrail_agent
 from agents.llm_input_guardrail_agent import llm_input_guardrail_agent
+from agents.retrieval_guardrail_agent import retrieval_guardrail_agent
+from agents.answer_validation_guardrail_agent import answer_validation_guardrail_agent
 
 def _route_by_intent(state: CodePilotState) -> str:
     if state.get("error"):
@@ -33,6 +35,28 @@ def _route_after_llm_guard(state: CodePilotState) -> str:
 
     return "continue"
            
+
+
+def _route_after_retrieval_guard(state: CodePilotState) -> str:
+    """
+    Route based on retrieval quality.
+    """
+
+    if state.get("retrieval_sufficient"):
+        return "sufficient"
+
+    return "insufficient"
+
+
+def _route_after_output_guard(state: CodePilotState) -> str:
+    """
+    Route after validating the generated answer.
+    """
+
+    if state.get("output_allowed"):
+        return "allow"
+
+    return "block"
         
 
 def _build_query_graph():
@@ -46,7 +70,9 @@ def _build_query_graph():
     graph.add_node("answer_agent", answer_agent)
     graph.add_node("input_guardrail_agent", input_guardrail_agent)
     graph.add_node("llm_input_guardrail_agent", llm_input_guardrail_agent)
-    
+    graph.add_node("retrieval_guardrail_agent", retrieval_guardrail_agent)
+    graph.add_node("answer_validation_guardrail_agent", answer_validation_guardrail_agent)
+
     graph.set_entry_point("input_guardrail_agent")
     graph.add_conditional_edges(
         'input_guardrail_agent',
@@ -76,11 +102,28 @@ def _build_query_graph():
         },
     )
 
-    graph.add_edge("retriever_agent", "context_builder_agent")
+
+    graph.add_edge("retriever_agent", "retrieval_guardrail_agent")
+    graph.add_conditional_edges(
+        "retrieval_guardrail_agent",
+        _route_after_retrieval_guard,
+        {
+            "sufficient": "context_builder_agent",
+            "insufficient": END,
+        },
+    )
     graph.add_edge("context_builder_agent", "answer_agent")
     graph.add_edge("project_overview_context_agent", "answer_agent")
     graph.add_edge("casual_response_agent", END)  # skips answer_agent entirely — already has final_answer
-    graph.add_edge("answer_agent", END)
+    graph.add_edge("answer_agent", "answer_validation_guardrail_agent")
+    graph.add_conditional_edges(
+        "answer_validation_guardrail_agent",
+        _route_after_output_guard,
+        {
+            "allow": END,
+            "block": END,
+        },
+    )
 
     return graph.compile()
 
