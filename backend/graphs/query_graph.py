@@ -12,6 +12,9 @@ from agents.input_guardrail_agent import input_guardrail_agent
 from agents.llm_input_guardrail_agent import llm_input_guardrail_agent
 from agents.retrieval_guardrail_agent import retrieval_guardrail_agent
 from agents.answer_validation_guardrail_agent import answer_validation_guardrail_agent
+from agents.answer_cache_lookup_agent import answer_cache_lookup_agent
+from agents.answer_cache_save_agent import answer_cache_save_agent
+
 
 def _route_by_intent(state: CodePilotState) -> str:
     if state.get("error"):
@@ -57,7 +60,16 @@ def _route_after_output_guard(state: CodePilotState) -> str:
         return "allow"
 
     return "block"
-        
+
+def _route_after_cache_lookup(state: CodePilotState) -> str:
+    """
+    Route based on cache lookup.
+    """
+
+    if state.get("cache_hit"):
+        return "hit"
+
+    return "miss"        
 
 def _build_query_graph():
     graph = StateGraph(CodePilotState)
@@ -72,7 +84,9 @@ def _build_query_graph():
     graph.add_node("llm_input_guardrail_agent", llm_input_guardrail_agent)
     graph.add_node("retrieval_guardrail_agent", retrieval_guardrail_agent)
     graph.add_node("answer_validation_guardrail_agent", answer_validation_guardrail_agent)
-
+    graph.add_node("answer_cache_lookup_agent", answer_cache_lookup_agent)
+    graph.add_node("answer_cache_save_agent", answer_cache_save_agent) 
+    
     graph.set_entry_point("input_guardrail_agent")
     graph.add_conditional_edges(
         'input_guardrail_agent',
@@ -80,7 +94,7 @@ def _build_query_graph():
         {
             "block": END,
             "needs_llm": "llm_input_guardrail_agent",
-            "safe": "intent_router_agent",
+            "safe": "answer_cache_lookup_agent",
         },
     )
     graph.add_conditional_edges(
@@ -88,7 +102,15 @@ def _build_query_graph():
         _route_after_llm_guard,
         {
             "blocked": END,
-            "continue": "intent_router_agent",
+            "continue": "answer_cache_lookup_agent",
+        },
+    )
+    graph.add_conditional_edges(
+        "answer_cache_lookup_agent",
+        _route_after_cache_lookup,
+        {
+            "hit": END,
+            "miss": "intent_router_agent",
         },
     )
 
@@ -120,11 +142,13 @@ def _build_query_graph():
         "answer_validation_guardrail_agent",
         _route_after_output_guard,
         {
-            "allow": END,
+            "allow": 'answer_cache_save_agent',
             "block": END,
         },
     )
-
+    
+    graph.add_edge("answer_cache_save_agent", END)
+    
     return graph.compile()
 
 

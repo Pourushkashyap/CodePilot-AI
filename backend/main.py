@@ -16,11 +16,13 @@ from services.dependency_store import (
     init_dependencies_table, get_dependents, get_dependencies_of,
     find_circular_dependencies, find_file_by_partial_name,
 )
+from services.answer_cache_store import init_answer_cache_table
 
 app = FastAPI(title="CodePilot AI")
 
 init_users_table()
 init_projects_table()
+init_answer_cache_table()
 init_chunks_table()
 init_chat_table()
 init_dependencies_table()
