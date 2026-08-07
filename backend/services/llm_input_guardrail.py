@@ -1,22 +1,19 @@
-import os
-
-from groq import Groq
-from dotenv import load_dotenv
 from prompts.llm_input_guardrail_prompt import SYSTEM_PROMPT
-
-load_dotenv()
-
-_client = Groq(api_key=os.environ["GROQ_API_KEY"])
-
-_MODEL = "llama-3.1-8b-instant"
+from services.llm_gateway import gateway
 
 
 def check_input_guardrail(question: str) -> bool:
+    """
+    LLM-based semantic input guardrail.
 
-    response = _client.chat.completions.create(
-        model=_MODEL,
+    Returns:
+        True  -> Request is allowed.
+        False -> Request should be blocked.
+    """
+
+    response = gateway.invoke(
+        task="input_guard",
         temperature=0,
-        max_tokens=20,
         messages=[
             {
                 "role": "system",
@@ -29,14 +26,12 @@ def check_input_guardrail(question: str) -> bool:
         ],
     )
 
-    decision = response.choices[0].message.content.strip().upper()
-    
+    decision = response.content.strip().upper()
+
     print("=" * 50)
     print("LLM Guard")
-    print("Question:", question)
-    print("Raw Response:", repr(decision))
+    print("Question :", question)
+    print("Decision :", decision)
     print("=" * 50)
 
-    decision = decision.upper()
-    
     return decision.startswith("ALLOW")

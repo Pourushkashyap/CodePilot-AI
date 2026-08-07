@@ -1,6 +1,6 @@
 # agents/embedding_agent.py
 from services.chunk_builder import build_chunks
-from services.embedding_client import embed_texts
+from services.embedding_gateway import embedding_gateway
 from services.chunk_store import save_chunks
 from state.state import CodePilotState
 
@@ -15,7 +15,7 @@ def embedding_agent(state: CodePilotState) -> CodePilotState:
             raise ValueError("Missing parsed_files or project_id.")
         chunks = build_chunks(parsed_files, project_id)
         texts = [c.text for c in chunks]
-        embeddings = embed_texts(texts)
+        embeddings = embedding_gateway.embed(texts)
         for c, e in zip(chunks, embeddings):
             c.embedding = e
         save_chunks(chunks)

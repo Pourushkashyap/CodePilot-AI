@@ -1,16 +1,7 @@
 import json
-import os
-
-from groq import Groq
-from dotenv import load_dotenv
 
 from prompts.retrieval_guardrail_prompt import SYSTEM_PROMPT
-
-load_dotenv()
-
-_client = Groq(api_key=os.environ["GROQ_API_KEY"])
-
-_MODEL = "llama-3.1-8b-instant"
+from services.llm_gateway import gateway
 
 
 def evaluate_retrieval(
@@ -32,7 +23,6 @@ def evaluate_retrieval(
     context = []
 
     for i, chunk in enumerate(retrieved_chunks, start=1):
-
         context.append(
             f"""
 Chunk {i}
@@ -44,7 +34,6 @@ Type: {chunk["chunk_type"]}
 Name: {chunk["name"]}
 
 Content:
-
 {chunk["text"]}
 """
         )
@@ -54,17 +43,16 @@ User Question
 
 {question}
 
------------------------------------------
+------------------------------------
 
 Retrieved Context
 
 {chr(10).join(context)}
 """
 
-    response = _client.chat.completions.create(
-        model=_MODEL,
+    response = gateway.invoke(
+        task="retrieval_guard",
         temperature=0,
-        response_format={"type": "json_object"},
         messages=[
             {
                 "role": "system",
@@ -75,12 +63,12 @@ Retrieved Context
                 "content": user_prompt,
             },
         ],
+        response_format={"type": "json_object"},
     )
 
-    raw = response.choices[0].message.content
+    raw = response.content
 
     try:
-
         result = json.loads(raw)
 
         return {
@@ -90,7 +78,6 @@ Retrieved Context
         }
 
     except Exception:
-
         return {
             "decision": "INSUFFICIENT",
             "confidence": 0.0,

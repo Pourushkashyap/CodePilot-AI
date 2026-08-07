@@ -1,16 +1,7 @@
 import json
-import os
-
-from groq import Groq
-from dotenv import load_dotenv
 
 from prompts.output_guardrail_prompt import SYSTEM_PROMPT
-
-load_dotenv()
-
-_client = Groq(api_key=os.environ["GROQ_API_KEY"])
-
-_MODEL = "llama-3.1-8b-instant"
+from services.llm_gateway import gateway
 
 
 def evaluate_answer(
@@ -57,10 +48,9 @@ Generated Answer
 {generated_answer}
 """
 
-    response = _client.chat.completions.create(
-        model=_MODEL,
+    response = gateway.invoke(
+        task="answer_validation",
         temperature=0,
-        response_format={"type": "json_object"},
         messages=[
             {
                 "role": "system",
@@ -71,9 +61,10 @@ Generated Answer
                 "content": user_prompt,
             },
         ],
+        response_format={"type": "json_object"},
     )
 
-    raw = response.choices[0].message.content
+    raw = response.content
 
     print("=" * 60)
     print("Answer Validation Guard")
