@@ -28,7 +28,61 @@ export const projectApi = {
 
 export const askApi = {
   ask: (projectId, question) =>
-    client.post("/ask", { project_id: projectId, question }).then((r) => r.data),
+    client
+      .post("/ask", {
+        project_id: projectId,
+        question,
+      })
+      .then((r) => r.data),
+
+  stream: async (projectId, question, onChunk) => {
+    const token = localStorage.getItem("cp_token");
+
+    const response = await fetch("/api/ask/stream", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        project_id: projectId,
+        question,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Streaming request failed.");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) break;
+
+      buffer += decoder.decode(value, {
+        stream: true,
+      });
+
+      const events = buffer.split("\n\n");
+
+      buffer = events.pop();
+
+      for (const event of events) {
+        if (event.startsWith("data: ")) {
+          const chunk = event.replace("data: ", "");
+
+          if (chunk !== "END") {
+            onChunk(chunk);
+          }
+        }
+      }
+    }
+  },
 };
 
 export const dependencyApi = {

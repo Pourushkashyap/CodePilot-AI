@@ -17,6 +17,9 @@ from services.dependency_store import (
     find_circular_dependencies, find_file_by_partial_name,
 )
 from services.answer_cache_store import init_answer_cache_table
+from fastapi.responses import StreamingResponse
+from services.streaming import stream_text
+from services.query_executor import execute_query
 
 app = FastAPI(title="CodePilot AI")
 
@@ -146,41 +149,15 @@ def ingest_repository(request: IngestRequest, current_user: dict = Depends(get_c
 
 
 @app.post("/ask")
-def ask_question(request: AskRequest, current_user: dict = Depends(get_current_user)):
-    user_id = current_user["user_id"]
+def ask_question(
+    request: AskRequest,
+    current_user: dict = Depends(get_current_user),
+):
 
-    project = load_project(request.project_id, user_id)
-
-    if project is None:
-        raise HTTPException(status_code=404, detail="Project not found. Ingest it first via /ingest.")
-
-    initial_state = {
-        "project_id": project["project_id"],
-        "project_name": project["project_name"],
-        "project_type": project["project_type"],
-        "repository_path": project["repository_path"],
-        "languages": project["languages"],
-        "frameworks": project["frameworks"],
-        "total_files": project["total_files"],
-        "total_folders": project["total_folders"],
-        "user_query": request.question,
-        "error": None,
-    }
-
-    result = query_graph.invoke(initial_state)
-
-    if result.get("error"):
-        raise HTTPException(status_code=400, detail=result["error"])
-
-    sources = [
-        {"file": c["relative_path"], "name": c["name"], "type": c["chunk_type"]}
-        for c in result.get("retrieved_chunks", [])
-    ]
-
-    save_message(request.project_id, "user", request.question)
-    save_message(
-        request.project_id, "assistant", result["final_answer"],
-        intent=result.get("query_intent"), sources=sources,
+    result, sources = execute_query(
+        project_id=request.project_id,
+        question=request.question,
+        user_id=current_user["user_id"],
     )
 
     return {
@@ -189,7 +166,6 @@ def ask_question(request: AskRequest, current_user: dict = Depends(get_current_u
         "answer": result["final_answer"],
         "sources": sources,
     }
-
 
 @app.get("/projects")
 def get_projects(current_user: dict = Depends(get_current_user)):
@@ -254,3 +230,26 @@ def get_circular_dependencies(project_id: str, current_user: dict = Depends(get_
         "has_circular_dependencies": len(cycles) > 0,
         "cycles": cycles,
     }    
+   
+    
+@app.post("/ask/stream")
+async def ask_stream(
+    request: AskRequest,
+    current_user: dict = Depends(get_current_user),
+):
+
+    result, _ = execute_query(
+        project_id=request.project_id,
+        question=request.question,
+        user_id=current_user["user_id"],
+    )
+
+    return StreamingResponse(
+        stream_text(result["final_answer"]),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

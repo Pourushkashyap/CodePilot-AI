@@ -2,7 +2,13 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import { FileCode2, Compass, Crosshair, MessageCircle } from "lucide-react";
 
-export default function ChatMessage({ role, content, intent, sources }) {
+export default function ChatMessage({
+  role,
+  content,
+  intent,
+  sources,
+  streaming,
+}) {
   const isUser = role === "user";
 
   if (isUser) {
@@ -34,8 +40,14 @@ export default function ChatMessage({ role, content, intent, sources }) {
 
         <div className="bg-panel border border-hairline rounded-2xl rounded-tl-md px-4 py-3">
           <div className="prose-chat text-[14px] text-ink">
-            <ReactMarkdown>{content}</ReactMarkdown>
-          </div>
+    <ReactMarkdown>{content}</ReactMarkdown>
+
+    {streaming && (
+        <span className="inline-block ml-1 animate-pulse">
+            ▌
+        </span>
+    )}
+</div>
         </div>
 
         {sources && sources.length > 0 && (

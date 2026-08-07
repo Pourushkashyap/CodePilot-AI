@@ -54,34 +54,67 @@ export default function ChatPage() {
   }
 
   async function handleSend(question) {
-    if (!activeId) return;
-    setMessages((prev) => [...prev, { role: "user", content: question }]);
-    setAsking(true);
-    try {
-      const result = await askApi.ask(activeId, question);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: result.answer,
-          intent: result.intent,
-          sources: result.sources,
-        },
-      ]);
-    } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content:
-            "Something went wrong answering that — " +
-            (err?.response?.data?.detail || "please try again."),
-        },
-      ]);
-    } finally {
-      setAsking(false);
-    }
+  if (!activeId) return;
+
+  setMessages((prev) => [
+    ...prev,
+    {
+      role: "user",
+      content: question,
+    },
+    {
+      role: "assistant",
+      content: "",
+      streaming: true,
+    },
+  ]);
+
+  setAsking(true);
+
+  try {
+    await askApi.stream(
+      activeId,
+      question,
+      (chunk) => {
+        setMessages((prev) => {
+          const updated = [...prev];
+
+          updated[updated.length - 1] = {
+            ...updated[updated.length - 1],
+            content:
+              updated[updated.length - 1].content +
+              chunk,
+          };
+
+          return updated;
+        });
+      }
+    );
+
+    setMessages((prev) => {
+      const updated = [...prev];
+
+      updated[updated.length - 1].streaming = false;
+
+      return updated;
+    });
+  } catch (err) {
+    setMessages((prev) => {
+      const updated = [...prev];
+
+      updated[updated.length - 1] = {
+        role: "assistant",
+        content:
+          err.message ||
+          "Streaming failed.",
+      };
+
+      return updated;
+    });
+  } finally {
+    setAsking(false);
   }
+}
 
   const filteredProjects = projects.filter((p) =>
     p.project_name.toLowerCase().includes(search.toLowerCase())
@@ -138,14 +171,15 @@ export default function ChatPage() {
                   </div>
                 ) : (
                   messages.map((m, i) => (
-                    <ChatMessage
-                      key={i}
-                      role={m.role}
-                      content={m.content}
-                      intent={m.intent}
-                      sources={m.sources}
-                    />
-                  ))
+    <ChatMessage
+        key={i}
+        role={m.role}
+        content={m.content}
+        intent={m.intent}
+        sources={m.sources}
+        streaming={m.streaming}
+    />
+))
                 )}
                 {asking && (
                   <div className="flex justify-start">
