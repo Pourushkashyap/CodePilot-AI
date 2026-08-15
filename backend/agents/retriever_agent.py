@@ -2,7 +2,8 @@
 from services.retriever import retrieve_top_chunks
 from state.state import CodePilotState
 
-
+from langsmith import traceable
+@traceable(name="retriever_agent")
 def retriever_agent(state: CodePilotState) -> CodePilotState:
     if state.get("error"):
         return state
