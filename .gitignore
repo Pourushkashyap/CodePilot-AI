@@ -85,7 +85,7 @@ Thumbs.db
 # ===========================
 checkpoints/
 memory/
-state/
+# Ignore generic state folders only when they are not source code
 
 # ===========================
 # Uploads
