@@ -20,8 +20,20 @@ from services.answer_cache_store import init_answer_cache_table
 from fastapi.responses import StreamingResponse
 from services.streaming import stream_text
 from services.query_executor import execute_query
+from fastapi.middleware.cors import CORSMiddleware
+
 
 app = FastAPI(title="CodePilot AI")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "https://code-pilot-ai-eta.vercel.app",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 init_users_table()
 init_projects_table()
