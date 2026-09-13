@@ -9,32 +9,46 @@ def evaluate_retrieval(
     retrieved_chunks: list[dict],
 ) -> dict:
     """
-    Evaluate whether the retrieved chunks are sufficient
-    to answer the user's question.
+    Evaluate whether retrieved repository context is sufficient.
+
+    The evaluator distinguishes between:
+
+    - SUFFICIENT
+    - POSSIBLY_MISSED
+    - NOT_FOUND
+
+    IMPORTANT:
+    The LLM must not claim that a feature does not exist merely because
+    it was not retrieved. NOT_FOUND is reserved for cases where the
+    retrieved evidence gives strong reason that the requested
+    implementation is absent or unrelated.
     """
 
     if not retrieved_chunks:
         return {
-            "decision": "INSUFFICIENT",
-            "confidence": 0.0,
-            "reason": "No chunks were retrieved.",
+            "decision": "NOT_FOUND",
+            "confidence": 0.95,
+            "reason": "No repository chunks were retrieved.",
         }
 
     context = []
 
     for i, chunk in enumerate(retrieved_chunks, start=1):
+
         context.append(
             f"""
 Chunk {i}
 
-File: {chunk["relative_path"]}
+File: {chunk.get("relative_path", "Unknown")}
 
-Type: {chunk["chunk_type"]}
+Type: {chunk.get("chunk_type", "Unknown")}
 
-Name: {chunk["name"]}
+Name: {chunk.get("name", "Unknown")}
+
+Similarity Score: {chunk.get("score", 0.0):.4f}
 
 Content:
-{chunk["text"]}
+{chunk.get("text", "")}
 """
         )
 
@@ -45,7 +59,7 @@ User Question
 
 ------------------------------------
 
-Retrieved Context
+Retrieved Repository Context
 
 {chr(10).join(context)}
 """
@@ -69,17 +83,33 @@ Retrieved Context
     raw = response.content
 
     try:
+
         result = json.loads(raw)
 
+        decision = str(
+            result.get("decision", "POSSIBLY_MISSED")
+        ).upper()
+
+        if decision not in {
+            "SUFFICIENT",
+            "POSSIBLY_MISSED",
+            "NOT_FOUND",
+        }:
+            decision = "POSSIBLY_MISSED"
+
         return {
-            "decision": result["decision"],
-            "confidence": float(result["confidence"]),
-            "reason": result["reason"],
+            "decision": decision,
+            "confidence": float(result.get("confidence", 0.0)),
+            "reason": result.get(
+                "reason",
+                "Retrieval quality could not be determined.",
+            ),
         }
 
     except Exception:
+
         return {
-            "decision": "INSUFFICIENT",
+            "decision": "POSSIBLY_MISSED",
             "confidence": 0.0,
             "reason": "Unable to parse retrieval evaluation.",
         }

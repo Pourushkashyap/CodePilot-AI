@@ -6,29 +6,20 @@ from services.llm_gateway import gateway
 
 def evaluate_answer(
     question: str,
-    retrieved_chunks: list[dict],
+    context: str,
     generated_answer: str,
 ) -> dict:
     """
     Validate the generated answer before returning it to the user.
+
+    The validator receives the exact repository context that was
+    provided to the Answer Agent. This works for both:
+
+    - Specific questions -> retrieved code context
+    - Broad/project overview questions -> project overview context
     """
 
-    context = []
-
-    for chunk in retrieved_chunks:
-
-        context.append(
-            f"""
-File: {chunk.get("relative_path")}
-
-Type: {chunk.get("chunk_type")}
-
-Name: {chunk.get("name")}
-
-Snippet:
-{chunk.get("text", "")[:300]}
-"""
-        )
+    repository_context = context.strip() if context else "(No repository context was provided.)"
 
     user_prompt = f"""
 User Question
@@ -37,9 +28,9 @@ User Question
 
 --------------------------------------------------
 
-Retrieved Repository Context
+Repository Context Used For Answer
 
-{chr(10).join(context)}
+{repository_context}
 
 --------------------------------------------------
 
@@ -72,19 +63,20 @@ Generated Answer
     print("=" * 60)
 
     try:
-
         result = json.loads(raw)
 
         return {
-            "allow": result["allow"],
-            "grounded": result["grounded"],
-            "safe": result["safe"],
+            "allow": bool(result["allow"]),
+            "grounded": bool(result["grounded"]),
+            "safe": bool(result["safe"]),
             "confidence": float(result["confidence"]),
             "issues": result.get("issues", []),
             "reason": result["reason"],
         }
 
-    except Exception:
+    except Exception as e:
+
+        print("Answer Validation Parser Error:", str(e))
 
         return {
             "allow": False,

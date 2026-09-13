@@ -1,6 +1,7 @@
 # graphs/query_graph.py
 from langgraph.graph import StateGraph, END
 
+
 from state.state import CodePilotState
 from agents.intent_router_agent import intent_router_agent
 from agents.retriever_agent import retriever_agent
@@ -14,7 +15,7 @@ from agents.retrieval_guardrail_agent import retrieval_guardrail_agent
 from agents.answer_validation_guardrail_agent import answer_validation_guardrail_agent
 from agents.answer_cache_lookup_agent import answer_cache_lookup_agent
 from agents.answer_cache_save_agent import answer_cache_save_agent
-
+from agents.expanded_retriever_agent import expanded_retriever_agent
 
 def _route_by_intent(state: CodePilotState) -> str:
     if state.get("error"):
@@ -42,15 +43,19 @@ def _route_after_llm_guard(state: CodePilotState) -> str:
 
 def _route_after_retrieval_guard(state: CodePilotState) -> str:
     """
-    Route based on retrieval quality.
+    Decide whether to answer, retry retrieval, or stop.
     """
 
     if state.get("retrieval_sufficient"):
         return "sufficient"
 
+    attempts = state.get("retrieval_attempts", 1)
+
+    # Only perform one expanded retrieval pass.
+    if attempts < 2:
+        return "expand"
+
     return "insufficient"
-
-
 def _route_after_output_guard(state: CodePilotState) -> str:
     """
     Route after validating the generated answer.
@@ -86,7 +91,7 @@ def _build_query_graph():
     graph.add_node("answer_validation_guardrail_agent", answer_validation_guardrail_agent)
     graph.add_node("answer_cache_lookup_agent", answer_cache_lookup_agent)
     graph.add_node("answer_cache_save_agent", answer_cache_save_agent) 
-    
+    graph.add_node("expanded_retriever_agent", expanded_retriever_agent)
     graph.set_entry_point("input_guardrail_agent")
     graph.add_conditional_edges(
         'input_guardrail_agent',
@@ -131,8 +136,14 @@ def _build_query_graph():
         _route_after_retrieval_guard,
         {
             "sufficient": "context_builder_agent",
+            "expand": "expanded_retriever_agent",
             "insufficient": END,
         },
+    )
+
+    graph.add_edge(
+        "expanded_retriever_agent",
+        "retrieval_guardrail_agent",
     )
     graph.add_edge("context_builder_agent", "answer_agent")
     graph.add_edge("project_overview_context_agent", "answer_agent")

@@ -7,18 +7,18 @@ Changing models later only requires editing this file.
 TASK_MODELS = {
 
     # Fast models
-    "intent": "llama-3.1-8b-instant",
+    "intent": "openai/gpt-oss-20b",
 
-    "input_guard": "llama-3.1-8b-instant",
+    "input_guard": "openai/gpt-oss-20b",
 
-    "retrieval_guard": "llama-3.1-8b-instant",
+    "retrieval_guard": "openai/gpt-oss-20b",
 
-    "answer_validation": "llama-3.1-8b-instant",
+    "answer_validation": "openai/gpt-oss-20b",
 
-    "casual": "llama-3.1-8b-instant",
+    "casual": "openai/gpt-oss-20b",
 
     # Heavy reasoning
-    "answer_generation": "llama-3.3-70b-versatile",
+    "answer_generation": "openai/gpt-oss-120b",
 
-    "project_overview": "llama-3.3-70b-versatile",
+    "project_overview": "openai/gpt-oss-120b",
 }

@@ -1,20 +1,23 @@
 from services.answer_validation_guardrail import evaluate_answer
 from state.state import CodePilotState
 
+
 CONFIDENCE_THRESHOLD = 0.70
 
 
-def answer_validation_guardrail_agent(state: CodePilotState) -> CodePilotState:
+def answer_validation_guardrail_agent(
+    state: CodePilotState,
+) -> CodePilotState:
     """
     Validate the generated answer before sending it to the user.
 
-    Checks:
-    - Grounding
-    - Hallucination
-    - Secret Leakage
-    - Prompt Leakage
-    - Dangerous Output
-    - PII Leakage
+    The validator checks the exact context that was supplied to the
+    Answer Agent.
+
+    This supports both:
+
+    - Specific queries -> retrieved code context
+    - Broad queries -> project overview context
     """
 
     if state.get("error"):
@@ -22,12 +25,23 @@ def answer_validation_guardrail_agent(state: CodePilotState) -> CodePilotState:
 
     try:
         question = state.get("user_query", "")
-        retrieved_chunks = state.get("retrieved_chunks", [])
+        built_context = state.get("built_context", "")
         generated_answer = state.get("final_answer", "")
+
+        if not question:
+            raise ValueError("No user_query found for answer validation.")
+
+        if not generated_answer:
+            raise ValueError("No generated answer found for validation.")
+
+        if not built_context:
+            raise ValueError(
+                "No built_context found for answer validation."
+            )
 
         result = evaluate_answer(
             question=question,
-            retrieved_chunks=retrieved_chunks,
+            context=built_context,
             generated_answer=generated_answer,
         )
 
