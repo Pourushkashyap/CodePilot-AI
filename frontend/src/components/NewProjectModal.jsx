@@ -23,8 +23,8 @@ export default function NewProjectModal({ onClose, onSubmit }) {
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-      <div className="w-full max-w-md bg-panel border border-hairline rounded-xl shadow-panel animate-fadeUp">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
         <div className="flex items-center justify-between px-5 py-4 border-b border-hairline">
           <h2 className="font-display font-semibold text-[15px] text-ink">Add a repository</h2>
           <button

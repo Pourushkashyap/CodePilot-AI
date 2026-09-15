@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Compass, Sparkles, GitBranch } from "lucide-react";
+import { Compass, Sparkles, GitBranch, Menu } from "lucide-react";
 import Sidebar from "../components/Sidebar.jsx";
 import NewProjectModal from "../components/NewProjectModal.jsx";
 import DependencyPanel from "../components/DependencyPanel.jsx";
@@ -8,11 +8,13 @@ import ChatInput from "../components/ChatInput.jsx";
 import { projectApi, askApi } from "../api/client.js";
 
 export default function ChatPage() {
+  
   const [projects, setProjects] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showDependencyPanel, setShowDependencyPanel] = useState(false);
   const [asking, setAsking] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -51,6 +53,7 @@ export default function ChatPage() {
     await loadProjects();
     setActiveId(result.project_id);
     setShowModal(false);
+    setSidebarOpen(false);
   }
 
   async function handleSend(question) {
@@ -127,13 +130,38 @@ export default function ChatPage() {
       <Sidebar
         projects={filteredProjects}
         activeId={activeId}
-        onSelect={setActiveId}
-        onNew={() => setShowModal(true)}
+        onSelect={(id) => {
+          setActiveId(id);
+          setSidebarOpen(false);
+        }}
+        onNew={() => {
+          setSidebarOpen(false);
+          setShowModal(true);
+        }}
         search={search}
         onSearchChange={setSearch}
+        mobileOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
       />
 
       <main className="flex-1 flex flex-col min-w-0">
+        <div className="md:hidden shrink-0 h-14 px-3 flex items-center gap-2 border-b border-hairline bg-base">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open sidebar"
+              className="w-9 h-9 flex items-center justify-center rounded-lg bg-panel border border-hairline text-muted hover:text-ink hover:bg-panelhover transition-colors"
+            >
+              <Menu size={18} />
+            </button>
+
+            <div className="w-7 h-7 rounded-md bg-amber flex items-center justify-center font-display font-bold text-base text-[13px]">
+              C
+            </div>
+
+            <span className="font-display font-semibold text-[14px] tracking-tight">
+              CodePilot AI
+            </span>
+          </div>
         {activeProject ? (
           <>
             <header className="shrink-0 border-b border-hairline px-6 py-3.5 flex items-center justify-between">
