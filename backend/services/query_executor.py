@@ -3,6 +3,7 @@ from fastapi import HTTPException
 from graphs.query_graph import query_graph
 from services.chat_store import save_message
 from services.project_store import load_project
+from services.source_metadata import sources_for_result
 
 
 def execute_query(
@@ -48,14 +49,7 @@ def execute_query(
             detail=result["error"],
         )
 
-    sources = [
-        {
-            "file": chunk["relative_path"],
-            "name": chunk["name"],
-            "type": chunk["chunk_type"],
-        }
-        for chunk in result.get("retrieved_chunks", [])
-    ]
+    sources = sources_for_result(result)
 
     save_message(
         project_id,

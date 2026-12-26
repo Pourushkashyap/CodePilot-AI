@@ -1,4 +1,5 @@
 from services.answer_cache_store import save_cached_answer
+from services.source_metadata import sources_for_cache_save
 from state.state import CodePilotState
 
 
@@ -21,7 +22,7 @@ def answer_cache_save_agent(state: CodePilotState) -> CodePilotState:
         project_id = state.get("project_id")
         question = state.get("user_query")
         answer = state.get("final_answer")
-        sources = state.get("sources", [])
+        sources = sources_for_cache_save(state)
 
         if not project_id or not question or not answer:
             raise ValueError(

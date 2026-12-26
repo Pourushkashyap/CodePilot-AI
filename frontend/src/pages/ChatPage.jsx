@@ -19,6 +19,7 @@ export default function ChatPage() {
   const [asking, setAsking] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const scrollRef = useRef(null);
+  const streamIdRef = useRef(0);
 
   const loadProjects = useCallback(async () => {
     const data = await projectApi.list();
@@ -58,6 +59,7 @@ export default function ChatPage() {
 
   async function handleSend(question) {
   if (!activeId) return;
+  const streamId = ++streamIdRef.current;
 
   setMessages((prev) => [
     ...prev,
@@ -69,6 +71,7 @@ export default function ChatPage() {
       role: "assistant",
       content: "",
       streaming: true,
+      streamId,
     },
   ]);
 
@@ -81,14 +84,28 @@ export default function ChatPage() {
       (chunk) => {
         setMessages((prev) => {
           const updated = [...prev];
+            const messageIndex = updated.findIndex((message) => message.streamId === streamId);
+            if (messageIndex < 0) return prev;
 
-          updated[updated.length - 1] = {
-            ...updated[updated.length - 1],
+            updated[messageIndex] = {
+              ...updated[messageIndex],
             content:
-              updated[updated.length - 1].content +
+                updated[messageIndex].content +
               chunk,
           };
 
+          return updated;
+        });
+      },
+      (sources) => {
+        setMessages((prev) => {
+          const updated = [...prev];
+          const messageIndex = updated.findIndex((message) => message.streamId === streamId);
+          if (messageIndex < 0) return prev;
+          updated[messageIndex] = {
+            ...updated[messageIndex],
+            sources,
+          };
           return updated;
         });
       }
@@ -96,16 +113,21 @@ export default function ChatPage() {
 
     setMessages((prev) => {
       const updated = [...prev];
-
-      updated[updated.length - 1].streaming = false;
+      const messageIndex = updated.findIndex((message) => message.streamId === streamId);
+      if (messageIndex < 0) return prev;
+      updated[messageIndex] = {
+        ...updated[messageIndex],
+        streaming: false,
+      };
 
       return updated;
     });
   } catch (err) {
     setMessages((prev) => {
       const updated = [...prev];
-
-      updated[updated.length - 1] = {
+      const messageIndex = updated.findIndex((message) => message.streamId === streamId);
+      if (messageIndex < 0) return prev;
+      updated[messageIndex] = {
         role: "assistant",
         content:
           err.message ||

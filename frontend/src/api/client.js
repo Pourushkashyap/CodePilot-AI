@@ -91,7 +91,7 @@ export const askApi = {
       })
       .then((r) => r.data),
 
-  stream: async (projectId, question, onChunk) => {
+  stream: async (projectId, question, onChunk, onSources) => {
     const token = localStorage.getItem("cp_token");
 
     const response = await fetch(`${API_URL}/ask/stream`, {
@@ -137,9 +137,21 @@ export const askApi = {
       buffer = events.pop() || "";
 
       for (const event of events) {
-        if (event.startsWith("data: ")) {
+        if (event.startsWith("event: sources\n")) {
+          if (onSources) {
+            try {
+              const data = event
+                .split("\n")
+                .filter((line) => line.startsWith("data: "))
+                .map((line) => line.slice(6))
+                .join("\n");
+              onSources(JSON.parse(data));
+            } catch {
+              onSources([]);
+            }
+          }
+        } else if (event.startsWith("data: ")) {
           const chunk = event.replace("data: ", "");
-
           if (chunk !== "END") {
             onChunk(chunk);
           }

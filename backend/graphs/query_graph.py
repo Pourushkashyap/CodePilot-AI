@@ -19,7 +19,7 @@ from agents.expanded_retriever_agent import expanded_retriever_agent
 
 def _route_by_intent(state: CodePilotState) -> str:
     if state.get("error"):
-        return "specific"
+        return "error"
     return state.get("query_intent", "specific")
 
 def _route_after_input_guard(state: CodePilotState) -> str:
@@ -45,6 +45,9 @@ def _route_after_retrieval_guard(state: CodePilotState) -> str:
     """
     Decide whether to answer, retry retrieval, or stop.
     """
+
+    if state.get("error"):
+        return "error"
 
     if state.get("retrieval_sufficient"):
         return "sufficient"
@@ -123,6 +126,7 @@ def _build_query_graph():
         "intent_router_agent",
         _route_by_intent,
         {
+            "error": END,
             "specific": "retriever_agent",
             "broad": "project_overview_context_agent",
             "casual": "casual_response_agent",
@@ -135,6 +139,7 @@ def _build_query_graph():
         "retrieval_guardrail_agent",
         _route_after_retrieval_guard,
         {
+            "error": END,
             "sufficient": "context_builder_agent",
             "expand": "expanded_retriever_agent",
             "insufficient": END,

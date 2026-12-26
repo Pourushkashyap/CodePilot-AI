@@ -250,14 +250,14 @@ async def ask_stream(
     current_user: dict = Depends(get_current_user),
 ):
 
-    result, _ = execute_query(
+    result, sources = execute_query(
         project_id=request.project_id,
         question=request.question,
         user_id=current_user["user_id"],
     )
 
     return StreamingResponse(
-        stream_text(result["final_answer"]),
+        stream_text(result["final_answer"], sources=sources),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

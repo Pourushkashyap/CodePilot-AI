@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 
 CHUNK_SIZE = 12       # characters per chunk
@@ -9,6 +10,7 @@ async def stream_text(
     text: str,
     chunk_size: int = CHUNK_SIZE,
     delay: float = STREAM_DELAY,
+    sources: list[dict] | None = None,
 ):
     """
     Stream text using Server-Sent Events (SSE).
@@ -25,4 +27,5 @@ async def stream_text(
 
         await asyncio.sleep(delay)
 
+    yield f"event: sources\ndata: {json.dumps(sources or [], ensure_ascii=False)}\n\n"
     yield "event: done\ndata: END\n\n"
