@@ -1,0 +1,116 @@
+/* Centralized design tokens. Semantic names only — components never hardcode hex. */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-app: #15191e;
+  --bg-sidebar: #11161b;
+  --surface-1: #20272d;
+  --surface-2: #2b353b;
+  --surface-overlay: #333f45;
+  --surface-hover: #26313a;
+
+  --text-primary: #d8ded8;
+  --text-secondary: #a7b5ac;
+  --text-faint: #8da097;
+  --text-inverse: #15191e;
+
+  --border-subtle: #35413f;
+  --border-strong: #46554f;
+
+  --accent: #9aab91;
+  --accent-hover: #a9bc9f;
+  --accent-text: #b7c9ae;
+  --on-accent: #15191e;
+  --accent-soft: rgb(154 171 145 / 0.14);
+
+  --secondary: #84ada3;
+  --secondary-soft: rgb(132 173 163 / 0.14);
+  --warm: #c69b76;
+  --warm-soft: rgb(198 155 118 / 0.14);
+
+  --success: #8fa98f;
+  --success-text: #a8c3a2;
+  --success-soft: rgb(143 169 143 / 0.14);
+  --danger: #c77d78;
+  --danger-text: #dda09a;
+  --danger-soft: rgb(199 125 120 / 0.13);
+
+  --focus-ring: #c69b76;
+  --overlay: rgb(8 11 14 / 0.62);
+  --shadow-color: rgb(0 0 0 / 0.35);
+
+  --code-bg: #11161b;
+  --code-text: #d8ded8;
+  --hl-comment: #7e938a;
+  --hl-keyword: #c69b76;
+  --hl-string: #a8c3a2;
+  --hl-number: #84ada3;
+  --hl-title: #b7c9ae;
+  --hl-attr: #84ada3;
+  --hl-builtin: #c69b76;
+  --hl-punctuation: #a7b5ac;
+
+  --chart-1: #9aab91;
+  --chart-2: #84ada3;
+  --chart-3: #c69b76;
+  --chart-4: #8da097;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-app: #f1f0e9;
+  --bg-sidebar: #e9e8df;
+  --surface-1: #ffffff;
+  --surface-2: #e5e4da;
+  --surface-overlay: #ffffff;
+  --surface-hover: #e9e8df;
+
+  --text-primary: #303a38;
+  --text-secondary: #5f6b64;
+  --text-faint: #7c877e;
+  --text-inverse: #f7f6f0;
+
+  --border-subtle: #d9dad1;
+  --border-strong: #bfc3b1;
+
+  --accent: #758a73;
+  --accent-hover: #667c64;
+  --accent-text: #4e6450;
+  --on-accent: #f7f6f0;
+  --accent-soft: rgb(117 138 115 / 0.13);
+
+  --secondary: #547d75;
+  --secondary-soft: rgb(84 125 117 / 0.12);
+  --warm: #ac795b;
+  --warm-soft: rgb(172 121 91 / 0.13);
+
+  --success: #5f7f62;
+  --success-text: #47634a;
+  --success-soft: rgb(95 127 98 / 0.12);
+  --danger: #b3554e;
+  --danger-text: #9c423d;
+  --danger-soft: rgb(179 85 78 / 0.1);
+
+  --focus-ring: #8a5a3e;
+  --overlay: rgb(48 58 56 / 0.42);
+  --shadow-color: rgb(48 58 56 / 0.18);
+
+  --code-bg: #20272d;
+  --code-text: #e6ebe4;
+  --hl-comment: #93a79b;
+  --hl-keyword: #d8ae86;
+  --hl-string: #a8c3a2;
+  --hl-number: #9dc4ba;
+  --hl-title: #cfdec6;
+  --hl-attr: #9dc4ba;
+  --hl-builtin: #d8ae86;
+  --hl-punctuation: #a7b5ac;
+
+  --chart-1: #758a73;
+  --chart-2: #547d75;
+  --chart-3: #ac795b;
+  --chart-4: #7c877e;
+}

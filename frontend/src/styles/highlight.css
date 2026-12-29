@@ -1,0 +1,47 @@
+/* rehype-highlight (highlight.js) token mapping — colors come from tokens.css. */
+
+.prose-chat pre.hljs,
+.code-block pre {
+  color: var(--code-text);
+}
+
+.prose-chat .hljs-comment,
+.prose-chat .hljs-quote { color: var(--hl-comment); font-style: italic; }
+
+.prose-chat .hljs-keyword,
+.prose-chat .hljs-selector-tag,
+.prose-chat .hljs-doctag,
+.prose-chat .hljs-template-tag { color: var(--hl-keyword); }
+
+.prose-chat .hljs-string,
+.prose-chat .hljs-regexp,
+.prose-chat .hljs-meta .hljs-string { color: var(--hl-string); }
+
+.prose-chat .hljs-number,
+.prose-chat .hljs-literal { color: var(--hl-number); }
+
+.prose-chat .hljs-title,
+.prose-chat .hljs-title.function_,
+.prose-chat .hljs-title.class_,
+.prose-chat .hljs-section { color: var(--hl-title); }
+
+.prose-chat .hljs-attr,
+.prose-chat .hljs-attribute,
+.prose-chat .hljs-variable,
+.prose-chat .hljs-template-variable,
+.prose-chat .hljs-type,
+.prose-chat .hljs-name { color: var(--hl-attr); }
+
+.prose-chat .hljs-built_in,
+.prose-chat .hljs-builtin-name { color: var(--hl-builtin); }
+
+.prose-chat .hljs-operator,
+.prose-chat .hljs-punctuation,
+.prose-chat .hljs-tag { color: var(--hl-punctuation); }
+
+.prose-chat .hljs-symbol,
+.prose-chat .hljs-bullet,
+.prose-chat .hljs-link,
+.prose-chat .hljs-emphasis { font-style: italic; }
+
+.prose-chat .hljs-strong { font-weight: 700; }
