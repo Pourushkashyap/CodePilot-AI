@@ -3,9 +3,9 @@ import { FolderGit2, Globe, Loader2 } from "lucide-react";
 import { Modal } from "../../components/ui/Modal.jsx";
 import { TextField } from "../../components/ui/TextField.jsx";
 import Button from "../../components/ui/Button.jsx";
-import { ErrorAlert } from "../../components/ui/Feedback.jsx";
+import IngestError from "./IngestError.jsx";
+import { parseIngestError } from "./ingestError.js";
 import { projectApi } from "../../services/api/projects.api.js";
-import { toUserMessage } from "../../services/api/errors.js";
 
 /**
  * Ingest dialog. POST /ingest is synchronous on the backend (clone/scan/
@@ -15,7 +15,7 @@ import { toUserMessage } from "../../services/api/errors.js";
 export default function NewRepositoryModal({ open, onClose, onIngested }) {
   const [source, setSource] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
 
   const trimmed = source.trim();
   const isUrl = /^https?:\/\//.test(trimmed) || trimmed.startsWith("git@");
@@ -23,14 +23,14 @@ export default function NewRepositoryModal({ open, onClose, onIngested }) {
   async function handleSubmit(e) {
     e.preventDefault();
     if (!trimmed || loading) return;
-    setError("");
+    setError(null);
     setLoading(true);
     try {
       const result = await projectApi.ingest(trimmed);
       setSource("");
       onIngested?.(result);
     } catch (err) {
-      setError(toUserMessage(err, "Couldn't ingest this repository."));
+      setError(parseIngestError(err));
     } finally {
       setLoading(false);
     }
@@ -58,7 +58,7 @@ export default function NewRepositoryModal({ open, onClose, onIngested }) {
           Already-added sources resume instantly — nothing gets re-scanned.
         </p>
 
-        <ErrorAlert message={error} />
+        <IngestError error={error} />
 
         <div className="flex items-center gap-2 pt-1">
           <Button type="button" variant="ghost" onClick={onClose} disabled={loading} className="flex-1">

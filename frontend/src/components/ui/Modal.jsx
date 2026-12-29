@@ -18,7 +18,7 @@ export function Modal({ open, onClose, title, description, children, labelledBy 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-4">
       <button
         type="button"
         aria-label="Close dialog"
@@ -31,12 +31,12 @@ export function Modal({ open, onClose, title, description, children, labelledBy 
         aria-modal="true"
         aria-labelledby={labelledBy}
         className={cn(
-          "relative w-full max-w-md bg-surface-overlay border border-border-subtle rounded-2xl",
+          "relative flex max-h-full w-full max-w-md flex-col bg-surface-overlay border border-border-subtle rounded-2xl",
           "shadow-panel overflow-hidden animate-fade-up"
         )}
       >
         {(title || onClose) && (
-          <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
+          <div className="flex shrink-0 items-center justify-between px-5 py-4 border-b border-border-subtle">
             <div className="min-w-0">
               <h2 id={labelledBy} className="font-semibold text-[15px] text-primary truncate">
                 {title}
@@ -57,7 +57,7 @@ export function Modal({ open, onClose, title, description, children, labelledBy 
             )}
           </div>
         )}
-        {children}
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</div>
       </div>
     </div>
   );
